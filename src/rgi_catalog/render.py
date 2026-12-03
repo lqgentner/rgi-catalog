@@ -173,19 +173,14 @@ class Context:
             **_file_fields(data),
         }
 
-    def nav_links(self, spec: dict[str, Any] | None = None) -> list[dict[str, Any]]:
-        """Return the mirror and navigation links every document carries.
-
-        A collection's ``license`` in ``catalog.yaml`` replaces the catalog's
-        in the ``license`` link.
-        """
+    def nav_links(self) -> list[dict[str, Any]]:
+        """Return the mirror and navigation links every document carries."""
         meta = self.meta
-        spec = spec or {}
         license_link = {
             "rel": "license",
-            "href": spec.get("license_url", meta["license_url"]),
+            "href": meta["license_url"],
             "type": HTML,
-            "title": " ".join(spec.get("license_title", meta["license"]).split()),
+            "title": meta["license"],
         }
         return [
             {
@@ -440,7 +435,7 @@ def _collection(ctx: Context, version: str, name: str) -> dict[str, Any]:
             "title": meta["versions"][version]["title"],
         },
         *ctx.docs_links("Collection", spec),
-        *ctx.nav_links(spec),
+        *ctx.nav_links(),
         *source_links,
         {
             "rel": "pmtiles",
@@ -458,7 +453,7 @@ def _collection(ctx: Context, version: str, name: str) -> dict[str, Any]:
         "id": f"{version_id(meta, version)}-{name}",
         "title": spec["title"],
         "description": ctx.describe(spec["description"]),
-        "license": spec.get("license", meta["license"]),
+        "license": meta["license"],
         "keywords": [*meta["keywords"], *spec.get("keywords", [])],
         "version": record["mirror_revision"],
         "updated": record["updated"],
