@@ -335,17 +335,15 @@ versions:
         pmtiles_layers: [regions, region-boundaries, region-labels]
         # The geometry in the description of the data asset.
         geometry: region outlines as polygons
-        # The regions are GTN-G's, with their own citation and terms.
+        # The glacier regions come from the Global Terrestrial Network for
+        # Glaciers (GTN-G) Advisory Board and have their own citation.
         doi: 10.5904/gtng-glacreg-2023-07
         citation: >-
           World Glacier Monitoring Service. (2023). *GTN-G glacier regions
           (GlacReg)* [Data set]. Global Terrestrial Network for Glaciers.
           https://doi.org/10.5904/gtng-glacreg-2023-07
-        license: other
-        license_url: https://www.gtn-g.ch/glacreg/
-        license_title: >-
-          GTN-G Glacier Regions: "Open access for scientific and educational
-          purposes under requirement of correct citation"
+        # The GTN-G data policy equates the terms of GTN-G data with CC BY 4.0.
+        data_policy: https://www.gtn-g.ch/data_policy/
         example:
           what: the first-order regions
           columns: o1region, full_name, long_code

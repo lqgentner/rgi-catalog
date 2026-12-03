@@ -87,16 +87,15 @@ every fix.
 ## License and citation
 
 The glacier regions come from the Global Terrestrial Network for Glaciers
-(GTN-G). Their DataCite record states the terms as: "Open access for
-scientific and educational purposes under requirement of correct citation".
-See [GTN-G Glacier Regions](https://www.gtn-g.ch/glacreg/).
+(GTN-G) Advisory Board. Their license, set by the
+[GTN-G data policy](https://www.gtn-g.ch/data_policy/), is equal to
+[CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/).
 Cite the source of this collection:
 
 > World Glacier Monitoring Service. (2023). *GTN-G glacier regions (GlacReg)* [Data set]. Global Terrestrial Network for Glaciers. https://doi.org/10.5904/gtng-glacreg-2023-07
 
-The rest of the RGI 7.0 release is under
-[CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/). The regions are part of the
-release, so cite the RGI Consortium as well:
+The regions are part of the RGI 7.0 release, so cite the RGI Consortium as
+well:
 
 > RGI Consortium. (2023). *Randolph Glacier Inventory - A Dataset of Global Glacier Outlines, Version 7* [Data set]. NASA National Snow and Ice Data Center Distributed Active Archive Center. https://doi.org/10.5067/F6JMOVY5NAVZ
 

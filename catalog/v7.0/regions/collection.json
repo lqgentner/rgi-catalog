@@ -14,7 +14,7 @@
   "id": "rgi-v7-0-regions",
   "title": "RGI 7.0 glacier regions",
   "description": "The 20 first-order and 90 second-order glacier regions of RGI 7.0, in one GeoParquet file, one row per region. The collection also has a PMTiles archive for web maps.\n\nThis is an unofficial mirror, not endorsed by the RGI Consortium. The authoritative source is [RGI 7.0 at NSIDC](https://nsidc.org/data/nsidc-0770/versions/7). Citation and credit belong to the RGI Consortium:\n\n> RGI Consortium. (2023). *Randolph Glacier Inventory - A Dataset of Global Glacier Outlines, Version 7* [Data set]. NASA National Snow and Ice Data Center Distributed Active Archive Center. https://doi.org/10.5067/F6JMOVY5NAVZ",
-  "license": "other",
+  "license": "CC-BY-4.0",
   "keywords": [
     "glaciers",
     "glacier outlines",
@@ -216,9 +216,9 @@
     },
     {
       "rel": "license",
-      "href": "https://www.gtn-g.ch/glacreg/",
+      "href": "https://creativecommons.org/licenses/by/4.0/",
       "type": "text/html",
-      "title": "GTN-G Glacier Regions: \"Open access for scientific and educational purposes under requirement of correct citation\""
+      "title": "CC-BY-4.0"
     },
     {
       "rel": "vcs",

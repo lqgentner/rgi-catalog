@@ -309,10 +309,10 @@ footer statistics of the complexes file answer that.
   The border of 10-05 and 10-06 at the antimeridian is kept at 180 only.
   Contiguous lines of one level are merged into one LineString. The 110
   polygons give 418 lines: 66 of level 1 and 352 of level 2.
-- **Regions license.** The regions are GTN-G's. Their DataCite record states
-  "Open access for scientific and educational purposes under requirement of
-  correct citation", not CC-BY-4.0. The collection declares `license: other`
-  with a link to the GTN-G page.
+- **Regions license.** The glacier regions come from the Global Terrestrial
+  Network for Glaciers (GTN-G) Advisory Board. Their license, set by the
+  [GTN-G data policy](https://www.gtn-g.ch/data_policy/), is equal to
+  CC-BY-4.0. The collection declares `CC-BY-4.0`.
 
 ## Web map archive
 
