@@ -4,6 +4,16 @@ Each entry is one mirror revision of the published catalog. A revision name
 is the RGI version plus a counter, for example `7.0-r1`. The git tag carries
 the same name.
 
+## Unreleased
+
+These changes are in `catalog/` on `main` and are not yet published.
+
+### Changed
+
+- The glacier regions declare `CC-BY-4.0` instead of `other`. The
+  [GTN-G data policy](https://www.gtn-g.ch/data_policy/) sets their license,
+  which is equal to CC BY 4.0. The regions README links to the policy.
+
 ## 7.0-r3 (2026-11-27)
 
 The PMTiles repeat names of long glaciers along their centerlines, and the
