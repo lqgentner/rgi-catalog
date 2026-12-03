@@ -76,6 +76,12 @@ The job fails when the branch adds a Vale error that `origin/main` does not
 have. The check reads committed files only, so commit the change first. To
 compare with another base branch, run `pixi run prose <base>`.
 
+A pull request that changes `catalog/` adds an entry to the "Unreleased"
+section of `CHANGELOG.md`. If the section does not exist, add it above the
+newest revision, with the line "These changes are in `catalog/` on `main`
+and are not yet published." The next mirror revision gives the section its
+revision name and date.
+
 ### The render rule
 
 `render` generates `catalog/`. Do not edit a file in `catalog/` by hand. Edit
@@ -105,5 +111,6 @@ Each fix is a mirror revision, named `7.0-r1`, then `7.0-r2`, then `7.0-r3`.
 2. Rebuild: `download`, `convert`, `tiles`.
 3. Run `render`, then `pixi run check`.
 4. Upload the data, then publish the catalog.
-5. Add a `CHANGELOG.md` entry.
+5. In `CHANGELOG.md`, replace the "Unreleased" heading with the revision
+   name and date.
 6. Tag the commit with the revision name.

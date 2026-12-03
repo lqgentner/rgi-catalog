@@ -10,9 +10,8 @@ These changes are in `catalog/` on `main` and are not yet published.
 
 ### Changed
 
-- The glacier regions declare `CC-BY-4.0` instead of `other`. The
-  [GTN-G data policy](https://www.gtn-g.ch/data_policy/) sets their license,
-  which is equal to CC BY 4.0. The regions README links to the policy.
+- The glacier regions declare `CC-BY-4.0` instead of `other` according to
+  the [GTN-G data policy](https://www.gtn-g.ch/data_policy/).
 
 ## 7.0-r3 (2026-11-27)
 
