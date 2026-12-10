@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 import geopandas as gpd
 import numpy as np
 import pandas as pd
-from pmtiles.reader import MmapSource, Reader, all_tiles
+from pmtiles.reader import MmapSource, Reader
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
@@ -447,20 +447,48 @@ def test_archive_is_shared_by_the_version() -> None:
     assert tiles.archive_path(Path("staging"), "7.0") == Path("staging/v7.0/rgi7.0.pmtiles")
 
 
-def test_build_archive_refuses_drop_in_complete_band(
+@pytest.mark.parametrize(("oversized_zoom", "refused"), [(5, False), (4, True)])
+def test_check_band_ignores_the_pad_zoom(
+    tmp_path: Path,
+    oversized_zoom: int,
+    refused: bool,
+) -> None:
+    # An overview band of z4 is tiled to z5, and pyramid discards z5.
+    layer = LayerSpec("glaciers", tmp_path / "unused.parquet", 4, 4, pad_zoom=1)
+    export = {
+        "zooms": [
+            {
+                "zoom": z,
+                "oversized_tiles": int(z == oversized_zoom),
+                "encode_dropped_features": 0,
+                "level_feature_count": 1,
+            }
+            for z in (4, 5)
+        ]
+    }
+    if refused:
+        with pytest.raises(tiles.TileDropError, match="z4-4: 1 oversized"):
+            tiles._check_band(layer, export)
+    else:
+        tiles._check_band(layer, export)
+
+
+@pytest.mark.parametrize("complete", [True, False])
+def test_build_archive_refuses_oversized_tile(
     glaciers_parquet: Path,
     tmp_path: Path,
+    complete: bool,
 ) -> None:
-    # A 1-byte tile cap forces the tiler to drop features.
+    # A 1-byte tile cap forces the tiler to drop features, in any band.
     layer = LayerSpec(
         name="glaciers",
         source=glaciers_parquet,
         minzoom=10,
         maxzoom=10,
         extra_args=("--no-density-drop", "--max-tile-size", "1"),
-        complete=True,
+        complete=complete,
     )
-    with pytest.raises(tiles.TileDropError, match="glaciers"):
+    with pytest.raises(tiles.TileDropError, match=r"glaciers z10-10: [1-9][0-9]* oversized"):
         build_archive([layer], tmp_path / "out.pmtiles", **META)
     assert not (tmp_path / "out.pmtiles").exists()
 
@@ -501,22 +529,6 @@ def test_build_archive_accepts_entry_zoom_band(labels_parquet: Path, tmp_path: P
     )
     out = build_archive([layer], tmp_path / "out.pmtiles", **META)
     assert out.exists()
-
-
-def test_set_metadata_keeps_tiles(archive: Path, tmp_path: Path) -> None:
-    copy = tmp_path / "copy.pmtiles"
-    copy.write_bytes(archive.read_bytes())
-    tiles.set_metadata(copy, {"description": "Changed."})
-    with archive.open("rb") as a, copy.open("rb") as b:
-        old, new = Reader(MmapSource(a)), Reader(MmapSource(b))
-        assert new.metadata()["description"] == "Changed."
-        assert new.metadata()["vector_layers"] == old.metadata()["vector_layers"]
-        assert list(all_tiles(new.get_bytes)) == list(all_tiles(old.get_bytes))
-        old_header = {k: v for k, v in old.header().items() if "offset" not in k}
-        new_header = {k: v for k, v in new.header().items() if "offset" not in k}
-        old_header.pop("metadata_length")
-        new_header.pop("metadata_length")
-        assert new_header == old_header
 
 
 def test_write_region_labels_one_per_region(fake_rgi: FakeRGI, tmp_path: Path) -> None:
@@ -719,6 +731,7 @@ def test_build_archive_simplifies_in_map_units_at_high_latitude(tmp_path: Path) 
             "1",
         ),
         complete=True,
+        # The tiler does not simplify the polygons of its finest zoom.
         pad_zoom=1,
     )
     archive = build_archive([layer], tmp_path / "out.pmtiles", **META)
@@ -776,15 +789,17 @@ def test_version_layers_cover_every_product(tmp_path: Path) -> None:
         ("region-labels", 0, tiles.MAXZOOM),
         ("complexes", tiles.GLACIERS_COMPLETE_ZOOM, tiles.MAXZOOM),
         ("glaciers", tiles.GLACIERS_COMPLETE_ZOOM, tiles.MAXZOOM),
-        ("centerlines", tiles.INTERSECTS_MINZOOM, tiles.INTERSECTS_MINZOOM),
-        ("centerlines", tiles.INTERSECTS_MINZOOM + 1, tiles.MAXZOOM),
+        ("centerlines", tiles.CENTERLINES_MINZOOM, tiles.INTERSECTS_MINZOOM - 1),
+        ("centerlines", tiles.INTERSECTS_MINZOOM, tiles.MAXZOOM),
         ("intersects", tiles.INTERSECTS_MINZOOM, tiles.MAXZOOM),
         *(("glacier-labels", z, z) for z in range(tiles.LABEL_MINZOOM, tiles.MAXZOOM + 1)),
         ("glacier-label-points", tiles.LABEL_MINZOOM, tiles.MAXZOOM),
     }
     # Only the label lines need a buffer of a whole tile.
-    points = next(layer for layer in layers if layer.name == "glacier-label-points")
-    assert "--tile-buffer" not in points.extra_args
+    buffered = {layer.name for layer in layers if "--tile-buffer" in layer.extra_args}
+    assert buffered == {"glacier-labels"}
+    # Only the overview bands, which are padded, may thin features.
+    assert all(layer.complete != bool(layer.pad_zoom) for layer in layers)
     # The early lines enter at their own zoom, and the main centerlines and
     # the long lines fill z8. From z9 every line is in the archive.
     bands = {

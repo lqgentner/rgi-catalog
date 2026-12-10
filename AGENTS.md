@@ -70,17 +70,44 @@ pixi run python -m rgi_catalog preview --version 7.0
 Run `pixi run check` and `pixi run prose` before you open or update a pull
 request. Both must pass.
 
+After a change, ask a new agent for a read-only review. Give it the diff and
+the intended behavior, not your conclusions. Ask for bugs, gaps in the tests
+and ways to make the code simpler. Fix the findings, then ask a new agent to
+review the fixes.
+
 `pixi run prose` runs the "prose / vale" job of CI on this machine. Vale
 checks the Markdown files against the org rules in portolan-sdi/portolan-ops.
 The job fails when the branch adds a Vale error that `origin/main` does not
-have. The check reads committed files only, so commit the change first. To
-compare with another base branch, run `pixi run prose <base>`.
+have. The check reads committed files only. To check uncommitted changes,
+run `pixi run prose origin/main $(git stash create)`. To compare with another
+base branch, run `pixi run prose <base>`.
 
 A pull request that changes `catalog/` adds an entry to the "Unreleased"
 section of `CHANGELOG.md`. If the section does not exist, add it above the
 newest revision, with the line "These changes are in `catalog/` on `main`
 and are not yet published." The next mirror revision gives the section its
 revision name and date.
+
+Write each changelog entry for a data user who reads fast and knows little
+about the build. In two to four sentences, say what changes for that user
+and whether the GeoParquet files change. Leave out flags, counts and the
+steps of the maintainers.
+
+### Docs and comments
+
+Code comments and `docs/DESIGN.md` describe the current state of the build.
+Give the reason for each setting and the current measurements. Do not
+describe what an earlier version of the build or of a tool did. Do not
+compare with an earlier output, and do not record who decided or when. Git
+keeps the history. Put before-and-after numbers in the pull request body.
+
+Leave out measurements of the tiler's output, such as tile sizes and the
+feature counts of a band. Each tylertoo upgrade changes them, and the build
+checks the counts. Counts that come from RGI's data and the build's own rules
+can stay.
+
+State what the build does. Do not write a sentence that denies something a
+reader would not assume, such as "An override uses no source outside RGI".
 
 ### The render rule
 

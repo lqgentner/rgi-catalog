@@ -10,6 +10,10 @@ These changes are in `catalog/` on `main` and are not yet published.
 
 ### Changed
 
+- Rebuilt the PMTiles web map archive with tylertoo 0.9.2. Below zoom 10,
+  more glaciers and complexes show as dots. At zoom 8 the map shows every
+  main centerline and every long centerline. The tiles no longer have an MVT
+  feature id. Use `rgi_id`. The GeoParquet files are unchanged.
 - The glacier regions declare `CC-BY-4.0` instead of `other` according to
   the [GTN-G data policy](https://www.gtn-g.ch/data_policy/).
 

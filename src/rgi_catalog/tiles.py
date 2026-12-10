@@ -4,20 +4,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import functools
-import gzip
 import json
 import math
 from pathlib import Path
-import shutil
 import subprocess
-import tarfile
+import sys
 import tempfile
 from typing import TYPE_CHECKING, Any
 
 import geopandas as gpd
 import numpy as np
 import pandas as pd
-from pmtiles.tile import Compression, deserialize_header, serialize_header
 import pyarrow as pa
 import pyarrow.parquet as pq
 import shapely
@@ -30,25 +27,12 @@ from rgi_catalog.glyphs import (
     LABEL_TEXT_SIZE,
     load_advances,
 )
-from rgi_catalog.paths import CACHE, STAGING, version_dir
+from rgi_catalog.paths import STAGING, version_dir
 from rgi_catalog.pipeline import output_path
-from rgi_catalog.sources import SourcePin, fetch
 
 if TYPE_CHECKING:
     import argparse
     from collections.abc import Callable, Sequence
-
-TYLERTOO = SourcePin(
-    key="tylertoo",
-    url=(
-        "https://github.com/geoparquet-io/tylertoo/releases/download/v0.8.0/"
-        "tylertoo-0.8.0-x86_64-unknown-linux-musl.tar.gz"
-    ),
-    sha256="d294ec4b1447d33d0201d316035daaf09bf1ba8eeccf5e5eb8a2cbfc592a41a7",
-    size=12_780_986,
-    filename="tylertoo-0.8.0-x86_64-unknown-linux-musl.tar.gz",
-)
-TYLERTOO_MEMBER = "tylertoo-0.8.0-x86_64-unknown-linux-musl/tylertoo"
 
 ARCHIVE_NAME = "Randolph Glacier Inventory 7.0 Mirror"
 ARCHIVE_ATTRIBUTION = "RGI 7.0 Consortium (2023)"
@@ -152,43 +136,9 @@ class LayerSpec:
     pad_zoom: int = 0
 
 
-def tylertoo_binary(cache_dir: Path = CACHE) -> Path:
-    """Return the pinned tylertoo executable, downloading it if needed.
-
-    The PyPI wheel has only the Python API, which cannot build a multi-layer
-    archive. The release binary has the full command line.
-
-    Parameters
-    ----------
-    cache_dir
-        The directory that holds verified downloads.
-
-    Returns
-    -------
-    Path
-        The executable.
-    """
-    exe = cache_dir / "bin" / "tylertoo-0.8.0"
-    if exe.exists():
-        return exe
-    archive = fetch(TYLERTOO, cache_dir)
-    exe.parent.mkdir(parents=True, exist_ok=True)
-    part = exe.with_suffix(".part")
-    with tarfile.open(archive) as tar:
-        member = tar.extractfile(TYLERTOO_MEMBER)
-        if member is None:
-            msg = f"{archive.name} has no {TYLERTOO_MEMBER}"
-            raise FileNotFoundError(msg)
-        with member, part.open("wb") as out:
-            shutil.copyfileobj(member, out)
-    part.chmod(0o755)
-    part.rename(exe)
-    return exe
-
-
 def _run(*args: str | Path) -> None:
-    """Run tylertoo and raise with its output if it fails."""
-    cmd = [str(tylertoo_binary()), *(str(a) for a in args)]
+    """Run the tylertoo command line of the installed wheel and raise if it fails."""
+    cmd = [sys.executable, "-m", "tylertoo", *(str(a) for a in args)]
     done = subprocess.run(cmd, capture_output=True, text=True, check=False)  # noqa: S603
     if done.returncode != 0:
         msg = f"{' '.join(cmd)} failed:\n{done.stderr[-4000:]}"
@@ -928,9 +878,10 @@ def write_label_points(labels: Path, out: Path) -> Path:
 
 
 # The overview zooms below GLACIERS_COMPLETE_ZOOM (write_overview). Every
-# outline is kept. The points are thinned to one per grid cell of 4 GSD, about
-# a pixel, and the largest feature wins each cell. Without the density budget
-# every cell keeps one.
+# outline is kept. The tiler draws a sliver that simplification collapses as a
+# placeholder square of half a pixel. The points are thinned to one per grid
+# cell of 4 GSD, about a pixel, and the largest feature wins each cell. Without
+# the density budget every cell keeps one.
 POLYGON_OVERVIEW = (
     "--no-density-drop",
     "--polygon-thinning",
@@ -954,9 +905,9 @@ GLACIER_OVERVIEW_COLUMNS = (
 COMPLEX_OVERVIEW_COLUMNS = ("rgi_id", "area_km2")
 # The overview columns by layer, for the documentation.
 OVERVIEW_COLUMNS = {"glaciers": GLACIER_OVERVIEW_COLUMNS, "complexes": COMPLEX_OVERVIEW_COLUMNS}
-# Polygons from GLACIERS_COMPLETE_ZOOM on. Density drop, cell thinning and the
-# visibility gate each drop glaciers. Simplification at the default 1 GSD
-# collapses two slivers of 0.01 km² at z10. Half a GSD keeps them.
+# Polygons from GLACIERS_COMPLETE_ZOOM on. The visibility gate replaces a small
+# glacier with a placeholder square. Simplification at the default 1 GSD
+# collapses the narrowest glaciers. Half a GSD keeps their outlines.
 POLYGON_COMPLETE = (
     "--no-density-drop",
     "--polygon-thinning",
@@ -992,6 +943,22 @@ LINES_MINZOOM = 4
 BOUNDARY_GRID = 1e-5
 # The products the archive draws, by collection name.
 ARCHIVE_PRODUCTS = ("regions", "complexes", "glaciers", "centerlines", "intersects")
+
+
+# The arguments of every band. Full clipping makes the tiles byte-stable. The
+# drop valve removes whole features from a tile over the size cap and keeps the
+# attributes of the others. The default merge valve joins features into one
+# with the attributes of one of them. A band keeps the lines of its finest zoom
+# as written. Each label band is one zoom, so its lines stay as label_windows
+# checked them. Simplification would merge their smoothed bends into sharper
+# corners, and MapLibre would then drop the label.
+BAND_ARGS = (
+    "--no-simple-clip-fastpath",
+    "--size-valve",
+    "drop",
+    "--max-zoom-simplify-factor",
+    "0",
+)
 
 
 def entry_zoom_args(column: str, minzoom: int, maxzoom: int) -> tuple[str, str]:
@@ -1077,11 +1044,6 @@ def glacier_layers(
                 zoom,
                 (
                     *LINE_COMPLETE,
-                    # The tiler's simplification merges the smoothed bends of
-                    # a label line into sharper corners, and MapLibre then
-                    # drops the label. label_windows checks the line as written.
-                    "--simplify-factor",
-                    "0",
                     # The tiler counts the buffer in pixels of a 256-pixel
                     # tile, so this is one tile on each side. A label line then
                     # lies whole in each tile it touches, and each tile finds
@@ -1362,29 +1324,19 @@ def version_layers(
             complete=True,
             entry_zoom_column="line_minzoom",
         ),
-        # The main centerlines and the long lines. Eleven z8 tiles exceed the
-        # size limit.
+        # The main centerlines and the long lines.
         LayerSpec(
             "centerlines",
             early_lines["centerlines"],
             CENTERLINES_MINZOOM,
             INTERSECTS_MINZOOM - 1,
             lines,
-        ),
-        # As the first zoom of a z9-12 band, z9 loses one short centerline.
-        # As a band of its own it keeps all of them.
-        LayerSpec(
-            "centerlines",
-            products["centerlines"],
-            INTERSECTS_MINZOOM,
-            INTERSECTS_MINZOOM,
-            lines,
             complete=True,
         ),
         LayerSpec(
             "centerlines",
             products["centerlines"],
-            INTERSECTS_MINZOOM + 1,
+            INTERSECTS_MINZOOM,
             MAXZOOM,
             lines,
             complete=True,
@@ -1475,7 +1427,8 @@ def build_archive(
     Raises
     ------
     TileDropError
-        If a band marked ``complete`` dropped a feature.
+        If a band has an oversized tile at a zoom it keeps, or a band marked
+        ``complete`` lost a feature.
     """
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent, prefix=f".{out.stem}-") as tmp:
@@ -1499,107 +1452,71 @@ def build_archive(
                 str(layer.minzoom),
                 "--max-zoom",
                 str(layer.maxzoom + layer.pad_zoom),
-                "--no-simple-clip-fastpath",
+                *BAND_ARGS,
                 "--report",
                 report,
                 *props,
                 *layer.extra_args,
             )
             source.unlink()
-            if layer.complete:
-                _check_complete(layer, json.loads(report.read_text())["export"])
+            _check_band(layer, json.loads(report.read_text())["export"])
             bands.extend(["--band", f"{layer.minzoom}-{layer.maxzoom}:{band}:{layer.name}"])
         joined = work / "archive.pmtiles"
-        _run("pyramid", "--work-dir", work, *bands, joined)
-        # The bands are as large as the archive. Free the disk before the
-        # metadata pass writes its copy.
-        for band in work.glob("band-*.pmtiles"):
-            band.unlink()
-        set_metadata(
-            joined, {"name": name, "attribution": attribution, "description": description}
+        # The bands keep the tiler's size caps. Without these zeros pyramid
+        # applies the caps again to a tile that joins several layers and
+        # drops features from it.
+        _run(
+            "pyramid",
+            "--work-dir",
+            work,
+            "--max-tile-size",
+            "0",
+            "--max-compressed-tile-size",
+            "0",
+            "--name",
+            name,
+            "--attribution",
+            attribution,
+            "--description",
+            description,
+            *bands,
+            joined,
         )
         joined.replace(out)
     return out
 
 
-def _check_complete(layer: LayerSpec, export: dict[str, Any]) -> None:
-    """Refuse a band that lost a feature it must keep, at any zoom."""
+def _check_band(layer: LayerSpec, export: dict[str, Any]) -> None:
+    """Refuse a band that lost a feature at a zoom it keeps.
+
+    A tile over the size cap loses features in every band. A complete band
+    must also keep every feature, or every feature that has entered.
+    """
     where = f"layer {layer.name} z{layer.minzoom}-{layer.maxzoom}"
-    dropped = export["oversized_tiles"], export["encode_dropped_features"]
-    if any(dropped):
-        msg = f"{where}: {dropped[0]} oversized tiles and {dropped[1]} features dropped"
+    kept_zooms = range(layer.minzoom, layer.maxzoom + 1)
+    zooms = [z for z in export["zooms"] if z["zoom"] in kept_zooms]
+    if {z["zoom"] for z in zooms} != set(kept_zooms):
+        msg = f"{where}: the tiler report has no entry for some zooms"
         raise TileDropError(msg)
+    oversized = sum(z["oversized_tiles"] for z in zooms)
+    dropped = sum(z["encode_dropped_features"] for z in zooms)
+    if oversized or dropped:
+        msg = f"{where}: {oversized} oversized tiles and {dropped} features dropped"
+        raise TileDropError(msg)
+    if not layer.complete:
+        return
     if layer.entry_zoom_column is None:
         n = pq.ParquetFile(layer.source).metadata.num_rows
-        expected = dict.fromkeys(range(layer.minzoom, layer.maxzoom + 1), n)
+        expected = dict.fromkeys(kept_zooms, n)
     else:
         entry = pq.read_table(layer.source, columns=[layer.entry_zoom_column]).column(0)
-        zooms = entry.to_numpy()
-        expected = {z: int((zooms <= z).sum()) for z in range(layer.minzoom, layer.maxzoom + 1)}
-    kept = {z["zoom"]: z["level_feature_count"] for z in export["zooms"]}
+        entry_zooms = entry.to_numpy()
+        expected = {z: int((entry_zooms <= z).sum()) for z in kept_zooms}
+    kept = {z["zoom"]: z["level_feature_count"] for z in zooms}
     for zoom, n in expected.items():
-        if kept.get(zoom, 0) != n:
-            msg = f"{where}: z{zoom} keeps {kept.get(zoom, 0)} of {n} features"
+        if kept[zoom] != n:
+            msg = f"{where}: z{zoom} keeps {kept[zoom]} of {n} features"
             raise TileDropError(msg)
-
-
-def set_metadata(archive: Path, updates: dict[str, str]) -> None:
-    """Merge keys into a PMTiles archive's metadata and leave the tiles as they are.
-
-    The header, directories and tile data are copied byte for byte. Only the
-    metadata block and the offsets that follow it change.
-
-    Parameters
-    ----------
-    archive
-        The archive, rewritten in place.
-    updates
-        The metadata keys to set.
-    """
-    with archive.open("rb") as src:
-        header = deserialize_header(src.read(127))
-        sections: dict[str, bytes] = {}
-        for key, offset, length in (
-            ("root", header["root_offset"], header["root_length"]),
-            ("metadata", header["metadata_offset"], header["metadata_length"]),
-            ("leaf_directory", header["leaf_directory_offset"], header["leaf_directory_length"]),
-        ):
-            src.seek(offset)
-            sections[key] = src.read(length)
-        meta_bytes = sections["metadata"]
-        gzipped = header["internal_compression"] == Compression.GZIP
-        meta = json.loads(gzip.decompress(meta_bytes) if gzipped else meta_bytes)
-        meta.update(updates)
-        new_meta = json.dumps(meta, sort_keys=True, ensure_ascii=False).encode()
-        if gzipped:
-            new_meta = gzip.compress(new_meta, mtime=0)
-        header["root_offset"] = 127
-        header["metadata_offset"] = 127 + len(sections["root"])
-        header["metadata_length"] = len(new_meta)
-        header["leaf_directory_offset"] = header["metadata_offset"] + len(new_meta)
-        tile_data_offset = header["tile_data_offset"]
-        header["tile_data_offset"] = header["leaf_directory_offset"] + len(
-            sections["leaf_directory"]
-        )
-        tmp = archive.with_suffix(".tmp")
-        with tmp.open("wb") as dst:
-            dst.write(serialize_header(header))
-            dst.write(sections["root"])
-            dst.write(new_meta)
-            dst.write(sections["leaf_directory"])
-            src.seek(tile_data_offset)
-            _copy_exact(src, dst, header["tile_data_length"])
-    tmp.replace(archive)
-
-
-def _copy_exact(src: Any, dst: Any, length: int) -> None:
-    while length:
-        chunk = src.read(min(length, 1 << 20))
-        if not chunk:
-            msg = "archive ends inside its tile data"
-            raise EOFError(msg)
-        dst.write(chunk)
-        length -= len(chunk)
 
 
 def decode(archive: Path, out: Path, *, layer: str | None = None) -> Path:
