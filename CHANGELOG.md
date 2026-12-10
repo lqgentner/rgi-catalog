@@ -4,18 +4,22 @@ Each entry is one mirror revision of the published catalog. A revision name
 is the RGI version plus a counter, for example `7.0-r1`. The git tag carries
 the same name.
 
-## Unreleased
+## 7.0-r4 (2026-12-10)
 
-These changes are in `catalog/` on `main` and are not yet published.
+The web map shows more glaciers at low zoom, and the glacier regions declare
+the `CC-BY-4.0` license.
 
 ### Changed
 
 - Rebuilt the PMTiles web map archive with tylertoo 0.9.2. Below zoom 10,
   more glaciers and complexes show as dots. At zoom 8 the map shows every
   main centerline and every long centerline. The tiles no longer have an MVT
-  feature id. Use `rgi_id`. The GeoParquet files are unchanged.
+  feature id. Use `rgi_id`.
 - The glacier regions declare `CC-BY-4.0` instead of `other` according to
   the [GTN-G data policy](https://www.gtn-g.ch/data_policy/).
+- The GeoParquet files and the names table have the same rows and values
+  as in `7.0-r3`. Each footer names the new revision, so each file has a
+  new checksum.
 
 ## 7.0-r3 (2026-11-27)
 

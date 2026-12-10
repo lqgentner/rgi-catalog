@@ -398,28 +398,28 @@
   },
   "files": {
     "centerlines/rgi7.0-centerlines.parquet": {
-      "file:checksum": "12205fd8219d936edce5bfaeb30679b350495ca82a4471000c02b55d9c4d33f27fe2",
-      "size": 210294520
+      "file:checksum": "122027ef1f897f08aa2c26440156943a2fb536f898dd40d28096e064c6b9d67d4c0a",
+      "size": 210294580
     },
     "complexes/rgi7.0-complexes.parquet": {
-      "file:checksum": "12203673704416e24ac742831446e68530f51857db1793fa34144cf11524784e4c5d",
-      "size": 214686162
+      "file:checksum": "12205eae409671a469cf2f9ad1169f4ec98c27afb98d571ef7390a2297312626caee",
+      "size": 214686222
     },
     "glaciers/rgi7.0-glacier-names.parquet": {
-      "file:checksum": "1220fc63728b46e29b1bf79f80a389fa301184181bb5d87373125b8d2e1e11fbfbb4",
+      "file:checksum": "1220698d74f95f94c9af2e777eebf5d37a40b00a7fe708fb8415891eb7efa754e2a7",
       "size": 198033
     },
     "glaciers/rgi7.0-glaciers.parquet": {
-      "file:checksum": "12209d294727d2b3ec242d512f116d665c22840efc79c78d206cec50d0c49e2dba2f",
-      "size": 261370078
+      "file:checksum": "12208b048c206fcf5f59ff9c03413a9b517049c8bee965f07db74a8845640a13b844",
+      "size": 261370138
     },
     "intersects/rgi7.0-intersects.parquet": {
-      "file:checksum": "12201d7de6cf82c35b7b28e506b3c64661f67c889044c90b0bccb34cd7459a06b47d",
-      "size": 16791269
+      "file:checksum": "12204a8687e2480d316d149d22cfca36051da24fba9f43f5d5593b7d8e8eb8ddfbba",
+      "size": 16791329
     },
     "regions/rgi7.0-regions.parquet": {
-      "file:checksum": "1220dce4788b3fa737bf4eca360ee5b3c88cde253b6e937b65896c7e92831657f068",
-      "size": 955362
+      "file:checksum": "12201346dfcdfda93cfdfe99a5259f14aad0d3e83f3face774f0cee924440c00713b",
+      "size": 955422
     },
     "rgi7.0.pmtiles": {
       "file:checksum": "12206c8fc888ea33f01fe6304a998f6b357b0887b305026944c9d30f8d7d54289e2c",
@@ -483,7 +483,7 @@
       }
     ]
   },
-  "mirror_revision": "7.0-r3",
+  "mirror_revision": "7.0-r4",
   "names": {
     "collection": "glaciers",
     "columns": [
@@ -539,6 +539,6 @@
       "sha256": "755728420f8666e43fea8b7c92049bdc4d3da30965c7cb5998d5e02f2400cf90"
     }
   },
-  "updated": "2026-12-10T11:46:19Z",
+  "updated": "2026-12-10T15:50:21Z",
   "version": "7.0"
 }

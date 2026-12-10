@@ -53,6 +53,8 @@ assets. Without the asset it falls back to the GeoParquet file.
    are GeoParquet 2.0, zstd level 19, and the row order and row group size
    of the collection's `layout` in `metadata/catalog.yaml`. gpio carries the
    input's non-geo key-value metadata into the output (geoparquet-io #690).
+   gpio keeps the `creator` that geopandas writes into the `geo` metadata
+   of the intermediate file.
 
 gpio does not repair geometries on this path. The build repairs geometries
 itself and reports each repair.
@@ -227,10 +229,10 @@ checks this on a 5,000-row table with list and struct columns.
 `scripts/check_readers.py PATH` reads a file with DuckDB (spatial extension,
 a bbox query), geopandas, and `gpio check all`.
 
-| Reader | Result on the glaciers file (2026-10-22) |
+| Reader | Result on the glaciers file (2026-12-10) |
 | --- | --- |
 | DuckDB 1.5.6, spatial bbox query | ok |
-| geopandas 1.2.0 | ok, 274,531 rows |
+| geopandas 1.2.1 | ok, 274,531 rows |
 | `gpio check all` | ok, 40 spec checks passed |
 
 ### The names table

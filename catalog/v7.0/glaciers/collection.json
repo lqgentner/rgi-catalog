@@ -25,8 +25,8 @@
     "glacier outlines",
     "hypsometry"
   ],
-  "version": "7.0-r3",
-  "updated": "2026-12-10T11:46:19Z",
+  "version": "7.0-r4",
+  "updated": "2026-12-10T15:50:21Z",
   "sci:doi": "10.5067/f6jmovy5navz",
   "sci:citation": "RGI Consortium. (2023). Randolph Glacier Inventory - A Dataset of Global Glacier Outlines, Version 7 [Data set]. NASA National Snow and Ice Data Center Distributed Active Archive Center. https://doi.org/10.5067/F6JMOVY5NAVZ",
   "sci:publications": [
@@ -83,8 +83,8 @@
       "roles": [
         "data"
       ],
-      "file:size": 261370078,
-      "file:checksum": "12209d294727d2b3ec242d512f116d665c22840efc79c78d206cec50d0c49e2dba2f",
+      "file:size": 261370138,
+      "file:checksum": "12208b048c206fcf5f59ff9c03413a9b517049c8bee965f07db74a8845640a13b844",
       "alternate": {
         "s3": {
           "href": "s3://us-west-2.opendata.source.coop/lqgentner/rgi/v7.0/glaciers/rgi7.0-glaciers.parquet",
@@ -537,7 +537,7 @@
         "data"
       ],
       "file:size": 198033,
-      "file:checksum": "1220fc63728b46e29b1bf79f80a389fa301184181bb5d87373125b8d2e1e11fbfbb4",
+      "file:checksum": "1220698d74f95f94c9af2e777eebf5d37a40b00a7fe708fb8415891eb7efa754e2a7",
       "alternate": {
         "s3": {
           "href": "s3://us-west-2.opendata.source.coop/lqgentner/rgi/v7.0/glaciers/rgi7.0-glacier-names.parquet",

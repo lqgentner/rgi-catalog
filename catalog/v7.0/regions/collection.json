@@ -25,8 +25,8 @@
     "glacier regions",
     "GTN-G"
   ],
-  "version": "7.0-r3",
-  "updated": "2026-12-10T11:46:19Z",
+  "version": "7.0-r4",
+  "updated": "2026-12-10T15:50:21Z",
   "sci:doi": "10.5904/gtng-glacreg-2023-07",
   "sci:citation": "World Glacier Monitoring Service. (2023). GTN-G glacier regions (GlacReg) [Data set]. Global Terrestrial Network for Glaciers. https://doi.org/10.5904/gtng-glacreg-2023-07",
   "sci:publications": [
@@ -83,8 +83,8 @@
       "roles": [
         "data"
       ],
-      "file:size": 955362,
-      "file:checksum": "1220dce4788b3fa737bf4eca360ee5b3c88cde253b6e937b65896c7e92831657f068",
+      "file:size": 955422,
+      "file:checksum": "12201346dfcdfda93cfdfe99a5259f14aad0d3e83f3face774f0cee924440c00713b",
       "alternate": {
         "s3": {
           "href": "s3://us-west-2.opendata.source.coop/lqgentner/rgi/v7.0/regions/rgi7.0-regions.parquet",

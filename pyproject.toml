@@ -12,12 +12,12 @@ dependencies = [
     # The build. These packages shape the bytes of the GeoParquet files and the
     # PMTiles archive. Each is pinned exactly, and .github/dependabot.yml skips
     # them. Bump them together with a mirror revision, which rebuilds the data.
-    # geoparquet-io 1.7.0 requires duckdb >=1.5.6,<1.6. No duckdb 1.5 release
+    # geoparquet-io 1.8.0 requires duckdb >=1.5.6,<1.6. No duckdb 1.5 release
     # has a Python 3.15 wheel, so the environment uses Python 3.14. pyproj
     # writes the CRS into the GeoParquet metadata.
     "duckdb==1.5.6",
-    "geopandas==1.2.0",
-    "geoparquet-io==1.7.0",
+    "geopandas==1.2.1",
+    "geoparquet-io==1.8.0",
     "numpy==2.5.5",
     "pandas==3.1.2",
     "pyarrow==26.0.1",
