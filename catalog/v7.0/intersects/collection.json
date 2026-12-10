@@ -24,8 +24,8 @@
     "GLIMS",
     "glacier divides"
   ],
-  "version": "7.0-r3",
-  "updated": "2026-12-10T11:46:19Z",
+  "version": "7.0-r4",
+  "updated": "2026-12-10T15:50:21Z",
   "sci:doi": "10.5067/f6jmovy5navz",
   "sci:citation": "RGI Consortium. (2023). Randolph Glacier Inventory - A Dataset of Global Glacier Outlines, Version 7 [Data set]. NASA National Snow and Ice Data Center Distributed Active Archive Center. https://doi.org/10.5067/F6JMOVY5NAVZ",
   "sci:publications": [
@@ -82,8 +82,8 @@
       "roles": [
         "data"
       ],
-      "file:size": 16791269,
-      "file:checksum": "12201d7de6cf82c35b7b28e506b3c64661f67c889044c90b0bccb34cd7459a06b47d",
+      "file:size": 16791329,
+      "file:checksum": "12204a8687e2480d316d149d22cfca36051da24fba9f43f5d5593b7d8e8eb8ddfbba",
       "alternate": {
         "s3": {
           "href": "s3://us-west-2.opendata.source.coop/lqgentner/rgi/v7.0/intersects/rgi7.0-intersects.parquet",
