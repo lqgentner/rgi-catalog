@@ -319,22 +319,11 @@ footer statistics of the complexes file answer that.
 `src/rgi_catalog/tiles.py` builds `v7.0/rgi7.0.pmtiles` from the staged
 files. Every collection of the version draws from this one archive.
 Each lists it as a `visual` asset and a `rel: pmtiles` link at
-`../rgi7.0.pmtiles`. The tiler is tylertoo 0.8.0.
-
-### The tylertoo binary
-
-The PyPI wheel of tylertoo 0.8.0 has only the Python API. That API writes one
-layer per archive and has no `pyramid`, `--entry-zoom` or
-`--include-property`. The build uses the release binary instead
-(`tylertoo-0.8.0-x86_64-unknown-linux-musl.tar.gz`). The constant `TYLERTOO`
-in `src/rgi_catalog/tiles.py` pins it by sha256, and `sources.fetch` verifies
-it into `.cache/`.
-
-The 0.8.0 binary lacks some flags of `tiles` and `pyramid` that the online
-documentation lists. One is `--size-valve`. The others set the archive name,
-attribution and description (`--name`, `--attribution`, `--description`). The build writes the archive metadata itself
-(`tiles.set_metadata`). It copies the header, directories and tile data byte
-for byte and replaces only the metadata block.
+`../rgi7.0.pmtiles`. The Portolan browser binds the sources of a style only
+to the archives of the open collection. The styles draw layers of other
+products, such as the region boundaries under the glaciers. With one
+archive per collection, the browser would leave these layers out. The tiler
+is tylertoo from PyPI, pinned in `pyproject.toml`.
 
 ### The archive build
 
@@ -346,82 +335,69 @@ for byte and replaces only the metadata block.
    before z9, with their `line_minzoom`.
 3. `write_web_mercator` writes each band's input in Web Mercator.
 4. `tylertoo tiles` builds each zoom band of each layer into its own archive.
-5. `tylertoo pyramid --band LO-HI:ARCHIVE:LAYER …` joins the bands. Bands of
-   different layers may share zooms. Each band's label must equal its layer
-   name, or `pyramid` refuses the build.
+5. `tylertoo pyramid --band LO-HI:ARCHIVE:LAYER …` joins the bands and
+   writes the archive name, attribution and description. Bands of different
+   layers may share zooms.
 
-| Layer | Band | Settings |
-| --- | --- | --- |
-| `glaciers` | z0, …, z9, one band each | `--no-density-drop --polygon-thinning 0 --polygon-visibility 0 --sort-key area_km2`, tiled to z+1 |
-| `glaciers` | z10–12 | `--no-density-drop --polygon-thinning 0 --polygon-visibility 0 --simplify-factor 0.5` |
-| `glacier-labels` | z7, …, z12, one band each | as `intersects`, with `--tile-buffer 256`. The z12 band also contains the z13 and z14 lines |
-| `glacier-label-points` | z7–12 | `--no-density-drop --point-thinning 0 --entry-zoom label_minzoom:7=7,…,12=12` |
-| `regions` | z0–12 | `--no-density-drop --polygon-thinning 0 --polygon-visibility 0` |
-| `region-boundaries` | z0–12 | as `intersects` |
-| `region-labels` | z0–12 | `--no-density-drop --point-thinning 0` |
-| `complexes` | z0, …, z9, z10–12 | as `glaciers` |
-| `centerlines` | z4–7 (early lines), z8 (early lines), z9, z10–12 | `--no-density-drop --line-thinning 0 --line-visibility 0 --no-coalesce-lines --simplify-factor 0.5`, and `--entry-zoom line_minzoom:4=4,…,7=7 --filter "line_minzoom < 8"` at z4–7 |
-| `intersects` | z4–8 (early lines), z9–12 | as `centerlines`, with `--simplify-factor 0`, and `--entry-zoom line_minzoom:4=4,…,8=8` at z4–8 |
+`tiles.version_layers` lists the bands and their flags:
 
-Every band from z10 is complete, and so are the region bands, the
-centerline and intersects bands from z9, and the early-line bands except
-the z8 centerlines.
+| Layer | Bands |
+| --- | --- |
+| `glaciers`, `complexes` | z0, …, z9, one overview band each (see Low zooms), and z10–12 |
+| `glacier-labels` | z7, …, z12, one band each. The z12 band also contains the z13 and z14 lines |
+| `glacier-label-points` | z7–12, each point from its `label_minzoom` |
+| `regions`, `region-boundaries`, `region-labels` | z0–12 |
+| `centerlines` | z4–7 and z8 (early lines), z9–12 |
+| `intersects` | z4–8 (early lines), z9–12 |
 
-Every band uses `--no-simple-clip-fastpath` and `--include-property` for
-each scalar column (`tile_properties`). List and struct columns
-(`hypso_permille`, `rgi6_links`, `glacier_ids`, `bbox`) stay out. tylertoo
-would write them as JSON strings. Timestamps become strings in the tiles.
+Every band is complete except the overview bands below z10. The build reads
+each band's tylertoo report. It fails when a tile of a band is over the size
+cap at a zoom the band keeps. It also fails when a complete band loses a
+feature, or a feature that has entered by that zoom.
 
-A band marked `complete` must keep every feature at every zoom, or every
-feature that has entered by that zoom for the label points. The build reads
-each band's tylertoo report and fails otherwise.
+The tiles keep every scalar column of a product (`tile_properties`). The
+list and struct columns stay out, because tylertoo would write them as JSON
+strings. Timestamps become strings in the tiles. The tiles have
+no MVT feature id. The styles and the scripts identify a feature by its
+`rgi_id`.
 
-### Findings that set the flags
+### Why the flags
 
-Measured on the full glaciers table:
-
-- With tylertoo defaults, the Alps keep 550 of 4,079 glaciers at z10. The
-  density budget thins polygons, unlike tippecanoe's default.
-  `--no-density-drop` keeps all of them there.
-- Worldwide, cell thinning (`--polygon-thinning`, default 1 GSD) still drops
-  4 glaciers at z10. With it off, simplification at 1 GSD collapses two
-  slivers of about 0.01 km² and 80 m width (`RGI2000-v7.0-G-02-15948`,
-  `RGI2000-v7.0-G-17-28135`). `--simplify-factor 0.5` keeps them.
-- Points with `--entry-zoom` alone appear from their entry zoom but are
-  thinned after it (Alps z12: 981 of 1,005). `--no-density-drop` keeps all.
-- The finest zoom of a tiling keeps every source feature, whatever its
-  entry zoom. Without a filter the z4–7 centerline band kept all 286,376
-  early lines at z7 instead of 9,579, and 27 z7 tiles exceeded the size
-  limit. `--filter "line_minzoom < 8"` keeps the lines that enter at z8 out.
-- **Line coalescing** joins touching segments into one feature with the
-  attributes of one of them. It is on by default. With it on, z10 kept
-  127,439 of 130,429 intersects and z8 lost 4,116 centerlines.
-- **Band edges.** A band of z9–12 lost one centerline at z9. A band of z9
-  alone keeps all 367,724.
-- **Simplification** at half a GSD still collapsed short divides: z10 kept
-  127,730 intersects. With `--simplify-factor 0` it keeps all of them. At
-  the default factor z0 kept 261 of 419 region boundaries.
+- **Thinning.** `--no-density-drop`, the thinning options set to 0 and the
+  visibility options set to 0 keep every feature. The overview bands thin
+  their points on purpose (see Low zooms).
+- **Simplification.** Polygons at z10 and z11 use half a GSD. The narrowest
+  glaciers, about 80 m wide, then keep their outline. Intersects and region
+  boundaries use 0, because simplification collapses short divides and
+  boundaries.
+- **The finest zoom.** `--max-zoom-simplify-factor 0` keeps the lines of a
+  band's finest zoom as written. Each label band is one zoom. Simplification
+  would sharpen the bends of a label line, and MapLibre would then drop the
+  label.
+- **Line coalescing** joins touching lines into one feature with the
+  attributes of one of them. `--no-coalesce-lines` turns it off.
+- **Size valve.** `--size-valve drop` removes whole features from a tile over
+  the size cap, and the build then fails. The default valve merges features
+  into one with the attributes of one of them.
+- **Early lines.** The finest zoom of a tiling keeps every source feature,
+  whatever its entry zoom. `--filter "line_minzoom < 8"` keeps the lines
+  that enter at z8 out of the z4–7 band.
+- **The join.** `pyramid` gets `--max-tile-size 0
+  --max-compressed-tile-size 0`, so it never removes features from a tile
+  that joins several layers. Such a tile can be larger than the cap of a
+  band.
+- **Tile buffer.** The default buffer of tylertoo is wider than the widest
+  line (2 px) and the largest dot (radius 2.5 px) of the styles. The label
+  lines use a buffer of one tile (see The label lines).
 
 ### Zoom range
 
 The tiles end at z12. A z12 tile resolves about 2.4 m at the equator, finer
 than the imagery behind the outlines, and clients overzoom above it. A
 client overzooms one source as a whole. For this reason, all layers end at
-z12. With z13 and z14, the archive was 2.4 GB. z14 alone was 2.2 million tiles, mostly about
-1 KB each: tiles inside ice caps that contain one clipped polygon and its 39
-properties.
-
-The tiles keep every scalar column. Without the four long submission text
-columns, the z10–12 band would be 12% smaller (485 MB against 550 MB).
-
-The glaciers layer starts at z0. The default style shows data at the full
-extent. z9 keeps all 274,531 glaciers.
+z12.
 
 ### Low zooms
-
-With tylertoo defaults z0 held 117 of 274,531 glaciers. Polygons smaller
-than 2 GSD fail the visibility gate, and the density budget thins the rest.
-The Alps and High Mountain Asia were almost empty at world scale.
 
 Below z10 the glaciers and the complexes are an overview built per zoom
 (`tiles.write_overview`). At each zoom a feature that spans 3 pixels of a
@@ -429,7 +405,7 @@ Below z10 the glaciers and the complexes are an overview built per zoom
 `cenlat`). So large glaciers keep their outline at low zooms, as in
 Google Earth Engine, and a small one is a dot. The points keep one per grid
 cell of 4 GSD, about a pixel, and each cell keeps the point of the largest
-feature (`--sort-key area_km2`). The density limit thins only the points.
+feature (`--sort-key area_km2`). Only this grid thins the points.
 
 Each zoom is its own band. The finest zoom of a tiling keeps every source
 feature, so each band is tiled one zoom further (`pad_zoom`) and `pyramid`
@@ -447,31 +423,25 @@ The overview bands (z0–9) of the glaciers and the complexes contain only the
 key and the columns the styles read (`tiles.GLACIER_OVERVIEW_COLUMNS`,
 `tiles.COMPLEX_OVERVIEW_COLUMNS`). Every column is in the tiles from z10.
 
+At its first outline zoom a sliver narrower than half a pixel collapses
+under simplification. The tiler draws it as a placeholder square of half a
+pixel.
+
 ### Simplification at high latitudes
 
-tylertoo 0.8.0 simplifies lon/lat input with its tolerance in degrees. On
-the map a degree of latitude is 1/cos(lat) times as long as a degree of
+tylertoo simplifies lon/lat input with its tolerance in degrees. It divides
+the tolerance in metres by 111,320, the length of a degree at the equator.
+On the map a degree of latitude is 1/cos(lat) times as long as a degree of
 longitude. So at 78°N the tolerance is five times too large in the
-north-south direction. On Barents Island (Svalbard) lon/lat input moved the
-overview outlines up to 2.5 pixels at z7–9 and 1.2 pixels at z10, instead of
-0.5 and 0.25. The outlines looked jagged one zoom before the full outline
-arrived.
+north-south direction, and outlines look jagged.
 
 So `tiles.write_web_mercator` gives the tiler each band's input in
-EPSG:3857. The same glaciers then move at most 0.55 pixels at z9 and keep
-5,155 instead of 3,434 vertices. Web Mercator ends at 85.05°. The region
-polygons reach 90°S, and the input cuts them off there. The extents of the
-other products are within 84° of the equator.
-
-A tiling does not simplify its finest zoom. For this reason, the unit test
-of the simplification adds one zoom to its band (`pad_zoom`).
+EPSG:3857. Web Mercator ends at 85.05°. The region polygons reach 90°S, and
+the input cuts them off there. The extents of the other products are within
+84° of the equator.
 
 The overview points are thinned on a grid of 4 GSD. In map units that grid
 is square, so high latitudes keep more points than on a grid in degrees.
-
-At its first outline zoom a sliver narrower than half a pixel collapses
-under simplification and is absent at that zoom: 55 of 82,272 glaciers at
-z7. The tolerance in degrees collapsed at least as many.
 
 ### Line entry zooms
 
@@ -480,8 +450,7 @@ from z4 at which its bounding box in Web Mercator spans 32 pixels
 (`line_minzoom`). A main centerline enters at z8 at the latest and every
 other line at z9. So an ice cap shows its centerlines and divides with its
 outline. On Barents Island the main centerlines enter at z6–7 and the long
-divides at z7–8. The z8 band keeps 282,123 of the 286,376 early
-centerlines. Its oversized tiles drop the rest, which enter at z9.
+divides at z7–8.
 
 Lines that span 32 pixels, worldwide:
 
@@ -490,37 +459,9 @@ Lines that span 32 pixels, worldwide:
 | centerlines | 159 | 881 | 3,399 | 9,579 | 22,337 |
 | intersects | 22 | 196 | 815 | 2,342 | 5,418 |
 
-### Result (measured 2026-11-07)
+### Build time
 
-`tiles --version 7.0` takes 16 min 3 s and peaks at 7.4 GB of memory. The
-per-zoom overview inputs and the label lines take most of the time. The
-archive is 1,144.5 MB with every layer.
-
-The region polygons cover the oceans and the Antarctic, so z12 addresses
-11.9 million tiles. Most are the same small tile inside a region. "MB
-addressed" counts each addressed tile, so it repeats the shared ones. The
-largest tiles cover High Mountain Asia.
-
-| z | Tiles | MB addressed | p50 bytes | Max bytes |
-| ---: | ---: | ---: | ---: | ---: |
-| 0 | 1 | 0.2 | 189,579 | 189,579 |
-| 1 | 4 | 0.4 | 50,818 | 234,667 |
-| 2 | 16 | 1.1 | 33,147 | 380,530 |
-| 3 | 64 | 2.5 | 5,748 | 337,649 |
-| 4 | 225 | 4.9 | 1,280 | 419,359 |
-| 5 | 832 | 9.0 | 286 | 455,621 |
-| 6 | 3,100 | 15.9 | 210 | 507,485 |
-| 7 | 12,130 | 28.3 | 195 | 496,026 |
-| 8 | 47,447 | 65.3 | 193 | 419,472 |
-| 9 | 187,891 | 122.1 | 192 | 233,670 |
-| 10 | 748,229 | 309.1 | 192 | 160,372 |
-| 11 | 2,983,757 | 796.8 | 192 | 87,507 |
-| 12 | 11,916,787 | 2692.4 | 192 | 59,069 |
-
-Decoded counts: 274,531 glaciers at z10, z11 and z12. Label points: 244 at
-z7, 714 at z8, 1,462 at z9, 2,715 at z10, 4,514 at z11 and all 9,457 at z12.
-Each equals the number of named glaciers whose `label_minzoom` has been
-reached.
+`tiles --version 7.0` takes about 10 minutes and about 8.5 GB of memory.
 
 ## Glacier labels
 
@@ -710,7 +651,7 @@ edge that closes North Asia at 180°, so the boundary does not cross it.
 ## Thumbnails
 
 Each collection, the root catalog and the version catalog have a 1024 px
-WebP thumbnail (quality 85). The images live in `metadata/thumbnails/` at the
+WebP thumbnail (quality 85). The images are in `metadata/thumbnails/` at the
 path of their document. `render` copies each one next to its document and
 registers it. A collection lists it as an asset with the `thumbnail` role. A
 catalog carries no assets (PTL-AST-005), so a catalog lists it as a

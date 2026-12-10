@@ -422,8 +422,8 @@
       "size": 955362
     },
     "rgi7.0.pmtiles": {
-      "file:checksum": "1220ea0a3e2fdfefa7510c6e036a8814eacd5586b30e9d64af2c9ad0dd65537c2f85",
-      "size": 1188207859
+      "file:checksum": "12206c8fc888ea33f01fe6304a998f6b357b0887b305026944c9d30f8d7d54289e2c",
+      "size": 1077693573
     }
   },
   "fixes": {
@@ -539,6 +539,6 @@
       "sha256": "755728420f8666e43fea8b7c92049bdc4d3da30965c7cb5998d5e02f2400cf90"
     }
   },
-  "updated": "2026-11-26T19:02:53Z",
+  "updated": "2026-12-10T11:46:19Z",
   "version": "7.0"
 }
