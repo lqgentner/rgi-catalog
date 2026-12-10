@@ -5,7 +5,7 @@ authors = [
   { name="Luis Q. Gentner", email="luis.gentner@geo.uzh.ch" },
 ]
 readme = "README.md"
-requires-python = ">=3.15"
+requires-python = ">=3.14"
 license.file = "LICENSE"
 version = "0.1.0"
 dependencies = []
@@ -128,7 +128,7 @@ platforms = ["linux-64"]
 requires-pixi = ">=0.80"
 
 [tool.pixi.dependencies]
-python = "3.15.*"
+python = "3.14.*"
 geopandas = "*"
 pyogrio = "*"
 shapely = "*"
