@@ -181,7 +181,8 @@ def test_write_geoparquet_keeps_invalid_geometry_exactly(tmp_path: Path) -> None
     # The build repairs and reports geometries itself, so the writer must not.
     frame = _frame().iloc[:10].copy()
     bowtie = Polygon([(0, 0), (2, 2), (2, 0), (0, 2)])
-    frame.loc[frame.index[0], "geometry"] = bowtie
+    first = frame.index[:1]
+    frame.loc[first, "geometry"] = gpd.GeoSeries([bowtie], index=first, crs=frame.crs)
     out = tmp_path / "invalid.parquet"
     write_geoparquet(frame, out, kv=KV, row_group_size=ROW_GROUP)
     got = gpd.read_parquet(out).set_index("rgi_id").loc[frame["rgi_id"].iloc[0], "geometry"]
