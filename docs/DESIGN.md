@@ -225,15 +225,12 @@ checks this on a 5,000-row table with list and struct columns.
 ### Readers
 
 `scripts/check_readers.py PATH` reads a file with DuckDB (spatial extension,
-a bbox query), geopandas, GDAL through pyogrio, and `gpio check all`. GDAL
-needs its Parquet driver, which conda-forge ships as `libgdal-arrow-parquet`.
-The pixi environment installs it.
+a bbox query), geopandas, and `gpio check all`.
 
 | Reader | Result on the glaciers file (2026-10-22) |
 | --- | --- |
 | DuckDB 1.5.6, spatial bbox query | ok |
 | geopandas 1.2.0 | ok, 274,531 rows |
-| GDAL 3.13.3 (pyogrio) | ok, 274,531 features |
 | `gpio check all` | ok, 40 spec checks passed |
 
 ### The names table

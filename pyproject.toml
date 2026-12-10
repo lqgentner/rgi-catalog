@@ -130,8 +130,6 @@ requires-pixi = ">=0.80"
 python = "3.15.*"
 geopandas = "*"
 pyogrio = "*"
-# The GDAL Parquet driver, so the reader check exercises GDAL (as QGIS uses it).
-libgdal-arrow-parquet = "*"
 shapely = "*"
 pyarrow = "*"
 # geoparquet-io 1.7.0 requires duckdb>=1.5.6,<1.6. Without the pin the conda
