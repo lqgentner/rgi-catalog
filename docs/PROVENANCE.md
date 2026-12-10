@@ -92,7 +92,7 @@ centerline and region shapefiles are 2D.
 [rgi_issue_tracker#48](https://github.com/GLIMS-RGI/rgi_issue_tracker/issues/48)
 reports 6 invalid geometries: "3 in region 13, 1 in region 14, 15, 18". The
 build checks every outline of the glaciers, complexes and regions with
-shapely 2.2.0 (GEOS 3.14.1).
+shapely 2.2.0 (GEOS 3.15.1).
 
 - All glacier outlines and region outlines are valid.
 - 7 complex outlines are invalid. Each is a MultiPolygon with a second part

@@ -6,7 +6,7 @@ Usage::
     pixi run python scripts/check_readers.py PATH --measure  # row group measurements
 
 The reader matrix reads the file with DuckDB (spatial extension, a bbox
-query), geopandas, GDAL (through pyogrio) and ``gpio check all``.
+query), geopandas and ``gpio check all``.
 
 ``--measure`` rewrites the file at several row group sizes and serves each
 over HTTP from a local server that honours Range requests. For each size it
@@ -30,7 +30,6 @@ from typing import TYPE_CHECKING, override
 import duckdb
 import geopandas as gpd
 import pyarrow.parquet as pq
-import pyogrio
 
 from rgi_catalog.geoparquet import KV_KEYS, write_geoparquet
 from rgi_catalog.preview import RangeHandler, serve
@@ -118,10 +117,6 @@ def reader_matrix(path: Path) -> list[tuple[str, str]]:
         lambda: f"{_duckdb().sql(_bbox_query(str(path), lon, lat)).fetchone()[0]} row(s)",
     )
     attempt("geopandas read_parquet", lambda: f"{len(gpd.read_parquet(path))} rows")
-    attempt(
-        "GDAL (pyogrio.read_info)",
-        lambda: f"{pyogrio.read_info(path)['features']} features",
-    )
 
     def gpio_check() -> str:
         exe = shutil.which("gpio") or "gpio"

@@ -21,6 +21,9 @@
 sources/
 staging/
 .cache/
+*.aux.xml
+*.ovr
+*.tmp
 
 # Secrets
 .env

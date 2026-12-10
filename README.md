@@ -82,7 +82,7 @@ Both scripts only add and replace objects. Never use `portolan push`.
 | `tests/test_links.py` | Every relative link and asset href resolves |
 | `tests/test_publish.py` | Nothing outside `catalog/` can be uploaded |
 | `tests/test_upload_data.py` | Only staged files with an allowed suffix upload |
-| `tests/test_stac_valid.py` | Valid STAC 1.1.0, via `stac-check` |
+| `tests/test_stac_valid.py` | Valid STAC 1.1.0 and declared extensions, via `stac-node-validator` |
 | `tests/test_conformance.py` | Portolan conformance, via `rashid` |
 
 ## License
