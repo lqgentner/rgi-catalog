@@ -2,7 +2,7 @@
 
 Usage::
 
-    pixi run python scripts/check_label_placement.py [ARCHIVE [LABELS]]
+    uv run python scripts/check_label_placement.py [ARCHIVE [LABELS]]
 
 ARCHIVE defaults to ``staging/v7.0/rgi7.0.pmtiles``, and LABELS to the label
 file that the ``tiles`` step wrote next to it (``.tiles/labels.parquet``).

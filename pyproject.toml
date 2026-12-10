@@ -5,10 +5,44 @@ authors = [
   { name="Luis Q. Gentner", email="luis.gentner@geo.uzh.ch" },
 ]
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.14,<3.15"
 license.file = "LICENSE"
 version = "0.1.0"
-dependencies = []
+dependencies = [
+    # The build. These packages shape the bytes of the GeoParquet files and the
+    # PMTiles archive. Each is pinned exactly, and .github/dependabot.yml skips
+    # them. Bump them together with a mirror revision, which rebuilds the data.
+    # geoparquet-io 1.7.0 requires duckdb >=1.5.6,<1.6. No duckdb 1.5 release
+    # has a Python 3.15 wheel, so the environment uses Python 3.14. pyproj
+    # writes the CRS into the GeoParquet metadata.
+    "duckdb==1.5.6",
+    "geopandas==1.2.0",
+    "geoparquet-io==1.7.0",
+    "numpy==2.5.5",
+    "pandas==3.1.2",
+    "pyarrow==26.0.1",
+    "pyogrio==0.13.0",
+    "pyproj==3.8.0",
+    "shapely==2.2.0",
+    "tylertoo==0.9.2",
+    # The catalog render, the archive reader and the upload.
+    "boto3>=1.43",
+    "jinja2>=3.1",
+    "pmtiles>=3.8",
+    "pyyaml>=6.0",
+]
+
+[dependency-groups]
+dev = [
+    # stac-node-validator, the STAC gate, needs Node.js 22.12 or newer.
+    "nodejs-wheel>=24.19",
+    "pyrefly>=1.4",
+    "pytest>=9.1",
+    # tests/test_conformance.py requires the same range.
+    "rashid>=0.5.2,<0.6.0",
+    "ruff>=0.17",
+    "types-pyyaml>=6.0",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -21,7 +55,7 @@ packages = ["src/rgi_catalog"]
 line-length = 99
 src = ["src"]
 # The gate scripts and publish tools come from portolan-catalog-template and
-# keep its style, so the next sync stays a plain copy. The lint task checks
+# keep its style, so the next sync stays a plain copy. scripts/check.sh checks
 # them with the pyflakes rules alone, as the template's CI does.
 extend-exclude = [".claude", "tools", "tests/test_*.py", "tests/run_all.py"]
 
@@ -113,7 +147,8 @@ required-imports = ["from __future__ import annotations"]
 [tool.pyrefly]
 project-includes = ["src", "tests/unit"]
 search-path = [".", "src"]
-python-interpreter = ".pixi/envs/default/bin/python"
+# The project environment that `uv sync` creates.
+python-interpreter = ".venv/bin/python"
 preset = "strict"
 
 [tool.pytest.ini_options]
@@ -121,57 +156,6 @@ testpaths = ["tests/unit"]
 # The repository root, so `tests.unit.*` helper modules import the way pyrefly resolves them.
 pythonpath = ["."]
 
-[tool.pixi.workspace]
-name = "rgi_catalog"
-channels = ["conda-forge"]
-platforms = ["linux-64"]
-requires-pixi = ">=0.80"
-
-[tool.pixi.dependencies]
-python = "3.14.*"
-geopandas = "*"
-pyogrio = "*"
-shapely = "*"
-pyarrow = "*"
-# geoparquet-io 1.7.0 requires duckdb>=1.5.6,<1.6. Without the pin the conda
-# solve takes duckdb 2 and the PyPI solve fails.
-python-duckdb = ">=1.5.6,<1.6"
-jinja2 = "*"
-pyyaml = "*"
-# stac-node-validator, the STAC gate, needs Node.js 22.12 or newer.
-nodejs = ">=22.12"
-pytest = "*"
-ruff = "*"
-# botocore (via geoparquet-io and boto3) requires python-dateutil<3.0.0.
-python-dateutil = "<3"
-
-[tool.pixi.pypi-dependencies]
-rgi_catalog = { path = ".", editable = true }
-geoparquet-io = "==1.7.0"
-rashid = ">=0.5.2,<0.6.0"
-tylertoo = "==0.9.2"
-# From PyPI, not conda-forge: geoparquet-io pulls s3fs and aiobotocore from
-# PyPI, and aiobotocore pins the botocore that boto3 may use.
-boto3 = "*"
-pmtiles = "*"
-pyrefly = "*"
-types-pyyaml = "*"
-
-[tool.pixi.tasks]
-test = "pytest"
-lint = "ruff check && ruff format --check && ruff check --isolated --select F tools tests"
-typecheck = "pyrefly check"
-# The data lives in staging/, not beside catalog/, so the link gate exempts data
-# hrefs here as in CI. The preview tree checks them with the data present.
-gates = { cmd = "python tests/run_all.py", env = { CI_LIGHT = "1" }, depends-on = ["install-validator"] }
-# The STAC gate runs stac-node-validator. npm installs it into the pixi
-# environment, and only when version 2.0.0 is absent. The pin covers the
-# validator alone. npm resolves the ranges of its dependencies on each install.
-install-validator = """
-stac-node-validator --version 2>/dev/null | grep -qxF 2.0.0 \
-  || npm install --global --prefix "$CONDA_PREFIX" stac-node-validator@2.0.0
-"""
-check = { depends-on = ["lint", "typecheck", "test", "gates"] }
-# The "prose / vale" CI job on committed files. Pass a base ref to compare
-# with another branch than origin/main.
-prose = "bash scripts/prose_check.sh"
+[tool.uv]
+# A CPython that uv downloads and manages, never a system or conda Python.
+python-preference = "only-managed"

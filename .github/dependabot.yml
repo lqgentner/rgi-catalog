@@ -1,0 +1,46 @@
+# Dependabot keeps uv.lock and the GitHub Actions current, once a month.
+#
+# The build packages shape the bytes of the GeoParquet files and the PMTiles
+# archive. pyproject.toml pins each one exactly, and the uv entry ignores
+# them. Bump them by hand together with a mirror revision, which rebuilds
+# the data. A Dependabot alert still reports an advisory for an ignored
+# package.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: build
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: duckdb
+      - dependency-name: geopandas
+      - dependency-name: geoparquet-io
+      - dependency-name: numpy
+      - dependency-name: pandas
+      - dependency-name: pyarrow
+      - dependency-name: pyogrio
+      - dependency-name: pyproj
+      - dependency-name: shapely
+      - dependency-name: tylertoo
+    groups:
+      # The tools and the libraries of the render and the upload. Each
+      # major version gets a pull request of its own.
+      tooling:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ["*"]

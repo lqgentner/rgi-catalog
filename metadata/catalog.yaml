@@ -1,7 +1,7 @@
 # Tracked catalog metadata. The render step builds catalog/ from this file,
 # columns.yaml, codes.yaml, builds/v*.json and templates/.
 #
-# Edit these files, then run `pixi run python -m rgi_catalog render --version 7.0`.
+# Edit these files, then run `uv run python -m rgi_catalog render --version 7.0`.
 # tests/unit/test_render.py fails when catalog/ differs from a fresh render.
 
 id: rgi

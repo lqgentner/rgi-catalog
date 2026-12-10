@@ -50,7 +50,7 @@ render() {
 thumb() {  # target style bbox [--land LAND]
     local target="$OUT/$1/thumbnail.webp" dir="$WORK/$1"
     mkdir -p "$dir" "$(dirname "$target")"
-    pixi run --manifest-path "$REPO/pyproject.toml" python "$REPO/scripts/thumbnail_style.py" \
+    uv run --project "$REPO" python "$REPO/scripts/thumbnail_style.py" \
         "$2" "$ARCHIVE" "$dir" "${@:4}"
     render "$dir/render-style.json" "$3" 1024 "$target" webp
     render "$dir/probe-style.json" "$3" 256 "$dir/probe.png" png

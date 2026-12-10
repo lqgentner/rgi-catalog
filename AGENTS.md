@@ -50,24 +50,25 @@ A relative href resolves against the public base URL.
 
 ### Commands
 
-Every command runs inside the pixi environment.
+`uv run` runs each Python command in the project environment.
+`scripts/check.sh` calls `uv run` itself.
 
 ```bash
-pixi install                                         # create the environment
-pixi run check                                       # lint, typecheck, unit tests, catalog gates
-pixi run prose                                       # the Vale prose check of CI, on committed files
-pixi run python -m rgi_catalog download --version 7.0
-pixi run python -m rgi_catalog convert --version 7.0
-pixi run python -m rgi_catalog tiles --version 7.0
-pixi run python -m rgi_catalog render --version 7.0
-pixi run python scripts/check_label_placement.py    # each label line whole and placed once, after tiles
-pixi run python -m rgi_catalog columns --version 7.0 # column text that differs from RGI's
-pixi run python -m rgi_catalog preview --version 7.0
+uv sync                                              # create the environment
+scripts/check.sh                                     # lint, typecheck, unit tests, catalog gates
+scripts/prose_check.sh                               # the Vale prose check of CI, on committed files
+uv run python -m rgi_catalog download --version 7.0
+uv run python -m rgi_catalog convert --version 7.0
+uv run python -m rgi_catalog tiles --version 7.0
+uv run python -m rgi_catalog render --version 7.0
+uv run python scripts/check_label_placement.py      # each label line whole and placed once, after tiles
+uv run python -m rgi_catalog columns --version 7.0   # column text that differs from RGI's
+uv run python -m rgi_catalog preview --version 7.0
 ```
 
 ### Before a pull request
 
-Run `pixi run check` and `pixi run prose` before you open or update a pull
+Run `scripts/check.sh` and `scripts/prose_check.sh` before you open or update a pull
 request. Both must pass.
 
 After a change, ask a new agent for a read-only review. Give it the diff and
@@ -75,12 +76,12 @@ the intended behavior, not your conclusions. Ask for bugs, gaps in the tests
 and ways to make the code simpler. Fix the findings, then ask a new agent to
 review the fixes.
 
-`pixi run prose` runs the "prose / vale" job of CI on this machine. Vale
+`scripts/prose_check.sh` runs the "prose / vale" job of CI on this machine. Vale
 checks the Markdown files against the org rules in portolan-sdi/portolan-ops.
 The job fails when the branch adds a Vale error that `origin/main` does not
 have. The check reads committed files only. To check uncommitted changes,
-run `pixi run prose origin/main $(git stash create)`. To compare with another
-base branch, run `pixi run prose <base>`.
+run `scripts/prose_check.sh origin/main $(git stash create)`. To compare with another
+base branch, run `scripts/prose_check.sh <base>`.
 
 A pull request that changes `catalog/` adds an entry to the "Unreleased"
 section of `CHANGELOG.md`. If the section does not exist, add it above the
@@ -112,7 +113,7 @@ reader would not assume, such as "An override uses no source outside RGI".
 ### The render rule
 
 `render` generates `catalog/`. Do not edit a file in `catalog/` by hand. Edit
-`metadata/`, then run `pixi run python -m rgi_catalog render --version 7.0`.
+`metadata/`, then run `uv run python -m rgi_catalog render --version 7.0`.
 A unit test fails when `catalog/` differs from a fresh render.
 
 ### The data policy
@@ -136,7 +137,7 @@ Each fix is a mirror revision, named `7.0-r1`, then `7.0-r2`, then `7.0-r3`.
 1. Bump the revision in `metadata/catalog.yaml`. `convert` writes it into
    the footer of each Parquet file, so bump it before the rebuild.
 2. Rebuild: `download`, `convert`, `tiles`.
-3. Run `render`, then `pixi run check`.
+3. Run `render`, then `scripts/check.sh`.
 4. Upload the data, then publish the catalog.
 5. In `CHANGELOG.md`, replace the "Unreleased" heading with the revision
    name and date.

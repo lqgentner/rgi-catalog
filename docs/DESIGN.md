@@ -5,7 +5,7 @@ setting.
 
 ## The catalog is generated
 
-`pixi run python -m rgi_catalog render` writes `catalog/` from the tracked
+`uv run python -m rgi_catalog render` writes `catalog/` from the tracked
 files in `metadata/`. A unit test fails when `catalog/` differs from a fresh
 render. Edit `metadata/`, never `catalog/`.
 
@@ -20,11 +20,11 @@ run.
 entries of the RGI columns started as a copy of the text in RGI's
 `attributes_metadata.json` of each product. Those files are the same in
 every region. A description can be reworded in `columns.yaml`.
-`pixi run python -m rgi_catalog columns --version 7.0` lists each
+`uv run python -m rgi_catalog columns --version 7.0` lists each
 description that differs from RGI's text.
 
-The data is in `staging/`, not beside `catalog/`, so the `gates` task
-sets `CI_LIGHT=1` as CI does, and `tests/test_links.py` exempts
+The data is in `staging/`, not beside `catalog/`, so `scripts/check.sh`
+sets `CI_LIGHT=1` for the gates, and `tests/test_links.py` exempts
 data hrefs of links as well as of assets, because the `rel: pmtiles` link
 points at data. The preview tree checks every href with the data present.
 
@@ -624,16 +624,16 @@ outside `staging/`, because `tools/upload_data.py` walks `staging/` and would
 upload the symlinked data a second time. Dot paths in `staging/` (`.reports`,
 `.tiles`) stay out of the preview, as they stay out of the upload.
 
-`RGI_QUERY_BASE=http://localhost:8000 pixi run pytest
+`RGI_QUERY_BASE=http://localhost:8000 uv run pytest
 tests/unit/test_documented_queries.py` runs every SQL recipe of the published
 READMEs and AGENTS files against the preview.
 
 chiitiler renders the style checks and the thumbnails. Its prebuilt
 MapLibre Native binary exists for Node 24, not for Node 26, and it links ICU
-74 and `libOpenGL.so.0`. conda-forge has no ICU 74. So chiitiler runs
-from its Docker image (`ghcr.io/kanahiro/chiitiler`, digest
-`sha256:d3586159af69…`), with the repository
-bind-mounted read-only at its own path:
+74 and `libOpenGL.so.0`. The uv environment provides no ICU, and a current
+Ubuntu has ICU 78. So chiitiler runs from its Docker image
+(`ghcr.io/kanahiro/chiitiler`, digest `sha256:d3586159af69…`), with the
+repository bind-mounted read-only at its own path:
 
 ```bash
 docker run -d --rm --name rgi-chiitiler -p 13579:3000 -e CHIITILER_PROCESSES=0 \

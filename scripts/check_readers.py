@@ -2,8 +2,8 @@
 
 Usage::
 
-    pixi run python scripts/check_readers.py PATH            # reader matrix
-    pixi run python scripts/check_readers.py PATH --measure  # row group measurements
+    uv run python scripts/check_readers.py PATH            # reader matrix
+    uv run python scripts/check_readers.py PATH --measure  # row group measurements
 
 The reader matrix reads the file with DuckDB (spatial extension, a bbox
 query), geopandas and ``gpio check all``.
