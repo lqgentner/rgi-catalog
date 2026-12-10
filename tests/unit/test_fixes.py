@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import geopandas as gpd
 import pandas as pd
 import pytest
@@ -15,6 +17,9 @@ from rgi_catalog.fixes import (
     repair_text,
     repair_text_columns,
 )
+
+if TYPE_CHECKING:
+    from shapely.geometry.base import BaseGeometry
 
 
 @pytest.mark.parametrize(
@@ -66,7 +71,7 @@ def test_repair_text_columns_skips_id_columns() -> None:
     assert counts == []
 
 
-def _gdf(geoms: list[object]) -> gpd.GeoDataFrame:
+def _gdf(geoms: list[BaseGeometry]) -> gpd.GeoDataFrame:
     ids = [f"RGI2000-v7.0-G-11-0000{i}" for i in range(1, len(geoms) + 1)]
     return gpd.GeoDataFrame({"rgi_id": ids}, geometry=geoms, crs="EPSG:4326")
 

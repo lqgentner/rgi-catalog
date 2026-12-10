@@ -8,6 +8,7 @@ import geopandas as gpd
 import pandas as pd
 import pytest
 import shapely
+from shapely.geometry import MultiPolygon
 
 from rgi_catalog import assemble
 from rgi_catalog.assemble import glaciers, load_glacier_sources
@@ -80,7 +81,7 @@ def test_regions_levels_on_fixture(fake_rgi: FakeRGI) -> None:
     assert len(level1) == 3
     assert level1["o1region"].is_unique
     region10 = level1.loc[level1["o1region"] == "10"].geometry.iloc[0]
-    assert region10.geom_type == "MultiPolygon"
+    assert isinstance(region10, MultiPolygon)
     assert len(region10.geoms) == 2
     assert level1["o2region"].isna().all()
     level2 = regions[regions["level"] == 2]
@@ -110,7 +111,7 @@ def test_regions_levels_in_release() -> None:
     # RGI's two antimeridian splits: region 10 and region 19-15.
     split = regions.loc[regions["long_code"].isin(["10_north_asia", "19-15_ross_ice_shelf_7e"])]
     assert len(split) == 2
-    assert all(g.geom_type == "MultiPolygon" and len(g.geoms) == 2 for g in split.geometry)
+    assert all(isinstance(g, MultiPolygon) and len(g.geoms) == 2 for g in split.geometry)
     assert regions["full_name"].notna().all()
     assert pd.api.types.is_string_dtype(regions["long_code"])
 
