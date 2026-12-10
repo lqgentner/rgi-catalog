@@ -20,8 +20,9 @@ packages = ["src/rgi_catalog"]
 [tool.ruff]
 line-length = 99
 src = ["src"]
-# The template's gate scripts and publish tools are synced from upstream and
-# keep their own style.
+# The gate scripts and publish tools come from portolan-catalog-template and
+# keep its style, so the next sync stays a plain copy. The lint task checks
+# them with the pyflakes rules alone, as the template's CI does.
 extend-exclude = [".claude", "tools", "tests/test_*.py", "tests/run_all.py"]
 
 [tool.ruff.lint]
@@ -158,7 +159,7 @@ types-pyyaml = "*"
 
 [tool.pixi.tasks]
 test = "pytest"
-lint = "ruff check && ruff format --check"
+lint = "ruff check && ruff format --check && ruff check --isolated --select F tools tests"
 typecheck = "pyrefly check"
 # The data lives in staging/, not beside catalog/, so the link gate exempts data
 # hrefs here as in CI. The preview tree checks them with the data present.
