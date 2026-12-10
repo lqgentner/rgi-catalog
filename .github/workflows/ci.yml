@@ -16,17 +16,13 @@ jobs:
         with:
           persist-credentials: false
 
-      # The pixi environment pins rashid (>=0.5.2,<0.6.0), ruff, pyrefly and
-      # pytest from pixi.lock, so CI runs the same tools as a local check. The
-      # gates task installs stac-node-validator 2.0.0 with npm.
-      - uses: prefix-dev/setup-pixi@ad1da6449d9e506fd127fd67ab2d054a769f6a94 # v0.11.2
-        with:
-          locked: true
+      # uv installs the locked environment: rashid (>=0.5.2,<0.6.0), ruff,
+      # pyrefly, pytest and Node.js. CI therefore runs the same tools as a
+      # local check. scripts/check.sh installs stac-node-validator 2.0.0 with npm.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
-      # CI_LIGHT exempts asset hrefs with a data suffix from the link check.
-      # The checkout holds the metadata and not the bytes. Structural links
-      # and every non-data asset still resolve. Leave it unset locally.
+      # scripts/check.sh sets CI_LIGHT for the gates. CI_LIGHT exempts asset
+      # hrefs with a data suffix from the link check. The checkout holds the
+      # metadata and not the bytes.
       - name: Lint, typecheck, unit tests and catalog gates
-        env:
-          CI_LIGHT: "1"
-        run: pixi run check
+        run: scripts/check.sh

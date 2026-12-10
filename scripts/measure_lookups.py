@@ -2,7 +2,7 @@
 
 Usage::
 
-    pixi run python scripts/measure_lookups.py [--product NAME] PATH [PATH ...]
+    uv run python scripts/measure_lookups.py [--product NAME] PATH [PATH ...]
 
 ``--product`` is ``glaciers`` (the default), ``complexes``, ``centerlines``
 or ``intersects``.

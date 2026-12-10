@@ -2,7 +2,7 @@
 
 Usage::
 
-    pixi run python scripts/thumbnail_style.py STYLE ARCHIVE OUT_DIR [--land LAND]
+    uv run python scripts/thumbnail_style.py STYLE ARCHIVE OUT_DIR [--land LAND]
 
 Reads a published style and writes three styles to ``OUT_DIR``:
 

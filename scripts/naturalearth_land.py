@@ -2,7 +2,7 @@
 
 Usage::
 
-    pixi run python scripts/naturalearth_land.py
+    uv run python scripts/naturalearth_land.py
 
 Writes ``.cache/basemap/ne_50m_land.pmtiles`` with one layer, ``land``. The
 archive is a thumbnail input and is never published. Natural Earth is in the

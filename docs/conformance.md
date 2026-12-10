@@ -21,15 +21,15 @@ command. A skip would report a green run for a catalog that no validator read.
 The floor is 0.5.2, the release that the rules of the gate were reviewed
 against. It bundles the Portolan v0.3.0 profile schema, which the catalog
 declares. The same range is in `pyproject.toml`, which installs rashid into the
-pixi environment that CI uses.
+project environment that CI uses.
 
 The upper bound stops an unreviewed 0.6 rule set from changing what this gate
 means. Read the new rules before you raise the bounds.
 
 `tests/test_stac_valid.py` checks the STAC schemas and the declared extensions
-with `stac-node-validator`. It also fails when its tool is absent. The pixi
-task `install-validator` installs version 2.0.0 into the pixi environment. The
-`gates` task runs it before the gates.
+with `stac-node-validator`. It also fails when its tool is absent.
+`scripts/check.sh` installs version 2.0.0 into `.venv` before it runs the
+gates.
 
 ## Accepted deviations
 

@@ -36,15 +36,15 @@ when `catalog/` differs from a fresh render.
 
 ## Build
 
-Run the commands in the [pixi](https://pixi.sh) environment.
+Run the commands with [uv](https://docs.astral.sh/uv/).
 
 ```bash
-pixi install
-pixi run python -m rgi_catalog download --version 7.0   # pinned upstream files into .cache/
-pixi run python -m rgi_catalog convert --version 7.0    # GeoParquet files into staging/
-pixi run python -m rgi_catalog tiles --version 7.0      # the PMTiles archive into staging/
-pixi run python -m rgi_catalog render --version 7.0     # metadata/builds/v7.0.json and catalog/
-pixi run check                                          # lint, types, unit tests, catalog gates
+uv sync
+uv run python -m rgi_catalog download --version 7.0     # pinned upstream files into .cache/
+uv run python -m rgi_catalog convert --version 7.0      # GeoParquet files into staging/
+uv run python -m rgi_catalog tiles --version 7.0        # the PMTiles archive into staging/
+uv run python -m rgi_catalog render --version 7.0       # metadata/builds/v7.0.json and catalog/
+scripts/check.sh                                        # lint, types, unit tests, catalog gates
 ```
 
 `render --no-record` renders from the committed build record and needs no
@@ -66,10 +66,10 @@ Upload the data first, then the catalog documents. Both scripts are dry runs
 without `--confirm`.
 
 ```bash
-pixi run python tools/upload_data.py             # staging/ to s3://lqgentner/rgi
-pixi run python tools/upload_data.py --confirm
-pixi run python tools/publish.py                 # catalog/ to s3://lqgentner/rgi
-pixi run python tools/publish.py --confirm
+uv run python tools/upload_data.py               # staging/ to s3://lqgentner/rgi
+uv run python tools/upload_data.py --confirm
+uv run python tools/publish.py                   # catalog/ to s3://lqgentner/rgi
+uv run python tools/publish.py --confirm
 ```
 
 Both scripts only add and replace objects. Never use `portolan push`.
